@@ -169,6 +169,20 @@
     transform: scale(1.03);
   }
 
+  .slide { overflow-y: auto; justify-content: safe center; }
+  .slide.content header, .slide.self-test header { flex-shrink: 0; margin-bottom: 3vh; padding-top: 3vh; }
+  .slide.content .bullets li { margin-bottom: min(1.4vh, 16px); }
+  .slide.content .b-title { font-size: min(1.08rem, 2.3vh); }
+  .slide.content .b-sub { font-size: min(0.92rem, 2vh); margin-top: 2px; }
+  .slide.content table { font-size: min(0.95rem, 2.1vh); }
+  .slide.content tbody td { padding: min(1.1vh, 9px) 12px; }
+  .slide.content .note { margin-top: 2vh; font-size: min(0.98rem, 2.1vh); }
+  .slide.self-test .test-list { font-size: min(1.1rem, 2.4vh); line-height: 1.6; }
+  .test-list summary { cursor: pointer; color: var(--blue); font-size: 0.85em; }
+  .test-list details p { margin: 4px 0 0; color: #164a0a; }
+  .section-tag { bottom: 58px; }
+  .slide { padding-bottom: 90px; }
+
 </style>
 </head>
 <body>
@@ -178,8 +192,8 @@
 <section class="slide cover">
   <div class="accent-line"></div>
   <h1>Data &amp; Analytics для AWS SAA-C03</h1>
-  <p class="subtitle">Athena • Redshift • OpenSearch • EMR • Glue • QuickSight</p>
-  <p class="tag">27+ питань — service-level огляд для Solutions Architect</p>
+  <p class="subtitle">Athena • Glue • Lake Formation • Redshift • OpenSearch • EMR • QuickSight • Flink • MSK</p>
+  <p class="tag">Service-level огляд для Solutions Architect · оновлено за слайдами курсу v57</p>
 </section>
 
 
@@ -192,40 +206,63 @@
 <section class="slide section-title">
   <div class="accent-line"></div>
   <h2 class="section-num">Розділ 1</h2>
-  <h1>Athena та Glue</h1>
-  <p class="subtitle">SQL-запити напряму до файлів у S3, без бази даних</p>
+  <h1>Athena, Glue та Lake Formation</h1>
+  <p class="subtitle">SQL по даних у S3, ETL і контроль доступу до Data Lake</p>
 </section>
 
 
 <section class="slide content">
-  <header><h2>Amazon Athena</h2><p class="eyebrow">Query engine 'serverless' для S3</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">Уяви, що в тебе є мільйони файлів (CSV, JSON, Parquet) у S3, і ти хочеш просто написати SQL-запит, не піднімаючи жодного сервера чи бази даних.</span></li><li><span class="b-title">Athena читає дані НАПРЯМУ з S3 (не копіюючи їх нікуди) і виконує стандартний SQL — платиш лише за обсяг ЗІСКАНОВАНИХ даних (не за час роботи сервера).</span></li><li><span class="b-title">Типове застосування: аналіз логів (напр. VPC Flow Logs, ALB access logs, CloudTrail logs), ad-hoc аналітика без потреби у постійній інфраструктурі.</span></li></ul></div>
-  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Потрібно швидко проаналізувати логи, що лежать в S3, без розгортання БД' → Athena. Ключове слово: 'serverless SQL напряму по S3'.</div>
-  <footer class="section-tag">1. Athena, Glue & Data Lake</footer>
+  <header><h2>Amazon Athena</h2><p class="eyebrow">Serverless SQL-запити напряму по S3</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Уяви мільйони файлів у S3: ти просто пишеш SQL-запит, не піднімаючи жодного сервера і нікуди не завантажуючи дані.</span></li><li><span class="b-title">Serverless, побудована на Presto</span><span class="b-sub">Формати: CSV, JSON, ORC, Avro, Parquet.</span></li><li><span class="b-title">Ціна: $5 за 1 TB ЗІСКАНОВАНИХ даних</span><span class="b-sub">Платиш не за час роботи сервера, а за обсяг сканування.</span></li><li><span class="b-title">Типове застосування</span><span class="b-sub">BI та звітність, VPC Flow Logs, ELB logs, CloudTrail trails, Cost and Usage Reports. Часто в парі з QuickSight для дашбордів.</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>'Проаналізувати дані в S3 за допомогою serverless SQL' → Athena.</div>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
 </section>
 
 
 <section class="slide content">
-  <header><h2>AWS Glue</h2><p class="eyebrow">ETL + каталог метаданих для всього озера даних</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">Glue Crawler</span><span class="b-sub">автоматично 'сканує' дані в S3 і визначає схему (структуру стовпців/типів) — записує в Glue Data Catalog.</span></li><li><span class="b-title">Glue Data Catalog</span><span class="b-sub">централізований 'каталог метаданих' — Athena, Redshift Spectrum, EMR використовують САМЕ його, щоб знати структуру даних у S3.</span></li><li><span class="b-title">Glue ETL Jobs</span><span class="b-sub">серверless Apache Spark-завдання для трансформації даних (напр. CSV → Parquet, очищення, об'єднання джерел) без керування кластером.</span></li><li><span class="b-title">Glue DataBrew</span><span class="b-sub">проблема: написання Spark-коду для очищення 'брудних' даних (пропуски, дублікати, неправильний формат) вимагає інженера. DataBrew дає ВІЗУАЛЬНИЙ, no-code інтерфейс — аналітик БЕЗ навичок програмування сам 'малює' кроки трансформації (прибрати пропуски, розділити колонку) і одразу бачить прев'ю результату, плюс автоматичний профіль якості даних.</span></li></ul></div>
-  <div class="note tip"><span class="note-label">EXAM TIP</span>Athena БЕЗ Glue Data Catalog не знає структури файлів у S3 — Crawler + Catalog зазвичай йдуть ПЕРЕД тим, як можна робити SQL-запити через Athena. DataBrew — це 'Glue ETL для не-програмістів', не заміна, а альтернативний інтерфейс для того самого завдання.</div>
-  <footer class="section-tag">1. Athena, Glue & Data Lake</footer>
+  <header><h2>Athena: швидше і дешевше</h2><p class="eyebrow">Головне правило — сканувати менше даних</p></header>
+  <div class="body"><table><thead><tr><th>Прийом</th><th>Що робити</th><th>Чому допомагає</th></tr></thead><tbody><tr><td>Columnar-формат</td><td>Parquet або ORC (конвертувати через Glue)</td><td>читаються лише потрібні колонки: дешевше і набагато швидше</td></tr><tr><td>Стиснення</td><td>gzip, bzip2, lz4, snappy, zlib, zstd</td><td>менше байтів читати з S3</td></tr><tr><td>Партиціювання</td><td><code>s3://bucket/table/year=1991/month=1/day=1/</code></td><td>запит пропускає непотрібні "папки"</td></tr><tr><td>Великі файли</td><td>понад 128 MB</td><td>менше накладних витрат на відкриття тисяч дрібних файлів</td></tr></tbody></table></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Знизити вартість запитів Athena' → Parquet/ORC + стиснення + партиції.</div>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
 </section>
 
 
 <section class="slide content">
-  <header><h2>AWS Lake Formation</h2><p class="eyebrow">Централізований контроль доступу до Data Lake</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">Проблема: у Data Lake (S3 + Glue Catalog) різні команди мають різні права доступу — 'відділ продажів може бачити лише свої таблиці, аналітики — тільки знеособлені колонки'. Керувати цим через окремі S3 bucket policy для кожної комбінації команда/таблиця/колонка — нереально складно і крихко.</span></li><li><span class="b-title">Lake Formation дає ЄДИНИЙ централізований шар контролю доступу НАД Glue Data Catalog — можна дозволяти доступ на рівні бази, ТАБЛИЦІ, і навіть ОКРЕМОЇ КОЛОНКИ чи РЯДКА (row/column-level security), і ці права одразу застосовуються, коли хтось звертається через Athena/Redshift Spectrum/EMR.</span></li><li><span class="b-title">Blueprints — готові шаблони для швидкого імпорту даних із зовнішніх джерел (RDS, on-premises БД) прямо в organizовану Data Lake структуру.</span></li></ul></div>
-  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Потрібен контроль доступу на рівні окремих колонок/рядків таблиці в Data Lake, який діє однаково для Athena, Redshift Spectrum і EMR' → AWS Lake Formation, а не окремі IAM/S3 policy для кожного сервісу.</div>
-  <footer class="section-tag">1. Athena, Glue & Data Lake</footer>
+  <header><h2>Athena Federated Query</h2><p class="eyebrow">SQL не тільки по S3</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Один SQL-запит по реляційних, нереляційних, об'єктних і власних джерелах — в AWS або on-premises.</span></li><li><span class="b-title">Data Source Connectors працюють на AWS Lambda</span><span class="b-sub">CloudWatch Logs, DynamoDB, RDS/Aurora, Redshift, DocumentDB, ElastiCache, HBase в EMR, SQL Server, MySQL тощо.</span></li><li><span class="b-title">Результати запиту зберігаються в Amazon S3</span></li></ul></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Join даних із DynamoDB, RDS і S3 одним SQL без переміщення даних' → Athena Federated Query.</div>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>AWS Glue</h2><p class="eyebrow">Serverless ETL: extract → transform → load</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Керований і повністю serverless ETL-сервіс</span><span class="b-sub">Готує дані для аналітики, напр. S3 + RDS → трансформація → Redshift.</span></li><li><span class="b-title">Класичний патерн: CSV → Parquet</span><span class="b-sub">S3 PUT → Event Notification → Lambda (або EventBridge) запускає Glue ETL Job → Parquet в output-бакет → Athena.</span></li><li><span class="b-title">Glue Job Bookmarks</span><span class="b-sub">не обробляти повторно старі дані.</span></li><li><span class="b-title">Glue DataBrew</span><span class="b-sub">очищення й нормалізація даних готовими трансформаціями, без написання коду.</span></li><li><span class="b-title">Glue Studio</span><span class="b-sub">графічний інтерфейс: створити, запустити, моніторити ETL-джоби.</span></li><li><span class="b-title">Glue Streaming ETL</span><span class="b-sub">на Apache Spark Structured Streaming: Kinesis Data Streams, Kafka, MSK.</span></li></ul></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Не обробляти ті самі дані двічі' → Job Bookmarks. 'Очистити дані без коду' → DataBrew.</div>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Glue Data Catalog</h2><p class="eyebrow">Каталог метаданих для всього озера даних</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Glue Crawler</span><span class="b-sub">сканує S3, RDS, DynamoDB та JDBC-джерела, визначає схему і записує метадані в Catalog.</span></li><li><span class="b-title">Data Catalog</span><span class="b-sub">бази і таблиці — це лише МЕТАДАНІ (опис структури), самі дані лишаються на місці.</span></li><li><span class="b-title">Хто ним користується</span><span class="b-sub">Glue ETL Jobs, Athena, Redshift Spectrum, EMR.</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Athena потрібен опис таблиці в Data Catalog. Crawler — найзручніший спосіб, але не обов'язковий: таблицю можна описати вручну через CREATE TABLE.</div>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>AWS Lake Formation</h2><p class="eyebrow">Data Lake за дні + централізовані права доступу</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Data Lake</span><span class="b-sub">центральне місце (в S3) для всіх даних під аналітику: структурованих і неструктурованих.</span></li><li><span class="b-title">Fully managed, побудований поверх AWS Glue</span><span class="b-sub">Знаходить, очищає, трансформує, завантажує і каталогізує дані; прибирає дублікати (ML Transforms).</span></li><li><span class="b-title">Blueprints</span><span class="b-sub">готові шаблони для джерел: S3, RDS, реляційні та NoSQL БД (також on-premises).</span></li><li><span class="b-title">Fine-grained access control: рівень КОЛОНОК і РЯДКІВ</span><span class="b-sub">Права задаються один раз і діють для Athena, Redshift, EMR, Spark, а через Athena — і для QuickSight.</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>'Централізовано керувати правами на колонки/рядки в Data Lake' → Lake Formation, а не окремі S3/IAM policy для кожного сервісу.</div>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
 </section>
 
 
 <section class="slide self-test">
-  <header><h2>Self-Test: Athena & Glue</h2><p class="eyebrow">Метод Фейнмана — крок 4: поясни своїми словами (закрий конспект)</p></header>
-  <p class="prompt">Спробуй пояснити вголос, ніби студенту-новачку:</p>
-  <ol class="test-list"><li>Поясни своїми словами, чому Athena називають 'serverless'.</li><li>Навіщо потрібен Glue Crawler перед тим, як почати робити запити в Athena?</li><li>За що саме платиш в Athena?</li></ol>
-  <footer class="section-tag">1. Athena, Glue & Data Lake</footer>
+  <header><h2>Self-Test: Athena, Glue & Lake Formation</h2><p class="eyebrow">Метод Фейнмана — крок 4: спочатку поясни вголос, потім відкрий відповідь</p></header>
+  <ol class="test-list"><li>Чому Athena називають serverless і за що в ній платиш?<details><summary>Показати відповідь</summary><p>Немає серверів і кластерів, якими треба керувати. Платиш за обсяг зісканованих даних ($5 за TB).</p></details></li><li>Як здешевити запити в Athena?<details><summary>Показати відповідь</summary><p>Parquet/ORC, стиснення, партиціювання, файли понад 128 MB.</p></details></li><li>Навіщо Glue Crawler і чи обовʼязковий він?<details><summary>Показати відповідь</summary><p>Автоматично визначає схему і пише її в Data Catalog. Не обовʼязковий: таблицю можна створити вручну.</p></details></li><li>Що дає Lake Formation понад Glue?<details><summary>Показати відповідь</summary><p>Швидке налаштування Data Lake і централізовані права аж до колонок та рядків.</p></details></li></ol>
+  <footer class="section-tag">1. Athena, Glue & Lake Formation</footer>
 </section>
 
 
@@ -238,33 +275,64 @@
 
 
 <section class="slide content">
-  <header><h2>Amazon Redshift</h2><p class="eyebrow">Data Warehouse для складної бізнес-аналітики</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">На відміну від Athena (запити НАПРЯМУ по S3, без інфраструктури), Redshift — це ПОВНОЦІННИЙ кластер бази даних, куди дані СПОЧАТКУ завантажують (ETL/ELT).</span></li><li><span class="b-title">Оптимізований для СКЛАДНИХ аналітичних запитів з JOIN по мільярдах рядків (OLAP), на відміну від RDS (OLTP — багато маленьких транзакцій).</span></li><li><span class="b-title">Redshift Spectrum</span><span class="b-sub">звичайний Redshift-запит працює лише з даними, які ти ЗАВАНТАЖИВ у кластер. Spectrum розширює це: Redshift-запит (SQL) може звертатись НАПРЯМУ до файлів у S3 (через Glue Data Catalog), не копіюючи їх у кластер — окремий, зовнішній обчислювальний шар Spectrum сканує S3 і повертає результат так, ніби це звичайна таблиця Redshift. Дозволяє поєднати 'гарячі' дані в кластері з 'холодним' архівом у S3 в ОДНОМУ запиті.</span></li><li><span class="b-title">Redshift ML</span><span class="b-sub">дозволяє тренувати і викликати ML-модель ПРЯМО з SQL-запиту (CREATE MODEL) — не треба експортувати дані в окремий ML-сервіс (SageMaker) і писати Python-код; результат передбачення повертається як звичайний стовпець у SQL SELECT.</span></li></ul></div>
-  <div class="note tip"><span class="note-label">EXAM TIP</span>'Складна бізнес-аналітика (BI), що вимагає JOIN багатьох великих таблиць, регулярні dashboard-звіти' → Redshift, а не Athena (Athena для 'разових' SQL-запитів по файлах).</div>
+  <header><h2>Amazon Redshift</h2><p class="eyebrow">Data Warehouse для OLAP</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Заснований на PostgreSQL, але НЕ для OLTP</span><span class="b-sub">Це OLAP: аналітика і data warehousing, масштаб до петабайтів.</span></li><li><span class="b-title">Columnar storage + паралельне виконання запитів</span><span class="b-sub">Вхід — звичайний SQL; BI-інструменти: QuickSight, Tableau.</span></li><li><span class="b-title">Два режими: Provisioned або Serverless</span><span class="b-sub">Provisioned: заздалегідь обираєш типи нод, можна взяти Reserved для економії.</span></li><li><span class="b-title">Архітектура кластера</span><span class="b-sub">Leader node планує запит і збирає результат; Compute nodes виконують його.</span></li><li><span class="b-title">Проти Athena</span><span class="b-sub">швидші запити, joins і агрегації (на іспиті це пояснюють "індексами"; технічно це sort keys і zone maps).</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Складна регулярна BI-аналітика з багатьма JOIN → Redshift. Разовий SQL по файлах у S3 → Athena.</div>
   <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
 </section>
 
 
 <section class="slide content">
-  <header><h2>Amazon OpenSearch (ex: ElasticSearch)</h2><p class="eyebrow">Пошук і аналіз за межами SQL</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">Уяви пошук слова в паперовій книзі: можна гортати сторінку за сторінкою (повільно, як SQL LIKE '%слово%' — сканує КОЖЕН рядок), а можна відкрити АЛФАВІТНИЙ ПОКАЖЧИК в кінці книги, що одразу каже, на яких сторінках зустрічається слово.</span></li><li><span class="b-title">OpenSearch заздалегідь будує саме такий 'покажчик' (inverted index): для кожного слова зберігає список документів, де воно є. Тому пошук за словом — миттєвий, незалежно від обсягу даних, на відміну від послідовного сканування файлів (як робить Athena).</span></li><li><span class="b-title">Типове застосування: пошук по каталогу товарів (e-commerce), аналіз і візуалізація логів застосунків (аналог 'ELK stack' але керований AWS) — саме там, де важлива швидкість повнотекстового пошуку, а не складні SQL JOIN.</span></li></ul></div>
-  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>Athena сканує файли КОЖЕН РАЗ заново (добре для рідкісних ad-hoc запитів). OpenSearch будує індекс ЗАЗДАЛЕГІДЬ (добре, коли той самий пошук повторюється тисячі разів на секунду).</div>
+  <header><h2>Redshift: Snapshots, DR і завантаження даних</h2><p class="eyebrow">Два окремі сценарії, які люблять на іспиті</p></header>
+  <div class="body"><table><thead><tr><th>Тема</th><th>Факти</th></tr></thead><tbody><tr><td>Multi-AZ</td><td>є для деяких типів кластерів</td></tr><tr><td>Snapshots</td><td>point-in-time, інкрементальні, зберігаються в S3; відновлення — в НОВИЙ кластер</td></tr><tr><td>Automated</td><td>кожні 8 годин, кожні 5 GB змін або за розкладом; retention 1–35 днів</td></tr><tr><td>Manual</td><td>зберігаються, доки сам не видалиш</td></tr><tr><td>DR в інший регіон</td><td>налаштувати автоматичне копіювання snapshot-ів (automated або manual)</td></tr><tr><td>Завантаження</td><td>Data Firehose (через S3 COPY) · команда COPY з S3 · JDBC з EC2 батчами</td></tr><tr><td>Enhanced VPC Routing</td><td>COPY/UNLOAD ідуть через VPC, а не через інтернет</td></tr></tbody></table></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>Великі вставки набагато кращі за багато дрібних. DR для Redshift → cross-region snapshot copy.</div>
   <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
 </section>
 
 
 <section class="slide content">
-  <header><h2>Amazon EMR</h2><p class="eyebrow">Elastic MapReduce — керований Hadoop/Spark-кластер</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">Для дуже великих обсягів даних, що вимагають РОЗПОДІЛЕНОЇ обробки (Hadoop, Spark, Hive, Presto) — коли Athena/Glue вже недостатньо гнучкі для складної кастомної логіки.</span></li><li><span class="b-title">AWS керує кластером (provisioning, patching), але ти сам пишеш і контролюєш Big Data-завдання (на відміну від Glue, де AWS абстрагує все за тебе).</span></li><li><span class="b-title">Типове застосування: масштабна трансформація/аналіз петабайтів даних, машинне навчання на великих датасетах, обробка логів у величезних масштабах.</span></li></ul></div>
-  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>Спрощена ієрархія складності: Athena (найпростіше, SQL по S3) → Glue (керовані ETL-джоби) → EMR (повний контроль над Hadoop/Spark-кластером, найбільша гнучкість і складність).</div>
+  <header><h2>Redshift Spectrum</h2><p class="eyebrow">Запит із Redshift по даних, що лежать в S3</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Дані НЕ треба завантажувати в кластер</span><span class="b-sub">Redshift читає зовнішні таблиці прямо з S3.</span></li><li><span class="b-title">Потрібен наявний Redshift, щоб запустити запит</span><span class="b-sub">Далі роботу виконують тисячі нод Redshift Spectrum.</span></li><li><span class="b-title">Гарячі + холодні дані в одному запиті</span><span class="b-sub">Свіже — в кластері, архів — у S3.</span></li><li><span class="b-title">Redshift ML (поза слайдами курсу)</span><span class="b-sub">CREATE MODEL прямо з SQL.</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Є Redshift і треба запитати S3 без завантаження → Spectrum. Немає Redshift, треба serverless SQL по S3 → Athena.</div>
+  <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Amazon OpenSearch Service</h2><p class="eyebrow">Наступник Amazon ElasticSearch: пошук і аналіз</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Аналогія: алфавітний покажчик у кінці книги</span><span class="b-sub">Індекс будується заздалегідь, тому пошук не перечитує всі дані щоразу.</span></li><li><span class="b-title">Пошук по БУДЬ-ЯКОМУ полю, навіть частковий збіг</span><span class="b-sub">DynamoDB шукає лише за primary key та індексами, тому OpenSearch часто ДОПОВНЮЄ іншу БД.</span></li><li><span class="b-title">Два режими: managed cluster або serverless</span></li><li><span class="b-title">SQL нативно не підтримує</span><span class="b-sub">можна ввімкнути плагіном.</span></li><li><span class="b-title">Ingestion</span><span class="b-sub">Data Firehose, AWS IoT, CloudWatch Logs.</span></li><li><span class="b-title">Безпека та візуалізація</span><span class="b-sub">Cognito, IAM, KMS, TLS; OpenSearch Dashboards.</span></li></ul></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Повнотекстовий/частковий пошук' → OpenSearch. 'Разовий SQL по логах у S3' → Athena.</div>
+  <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>OpenSearch: типові патерни</h2><p class="eyebrow">Real time проти near real time</p></header>
+  <div class="body"><table><thead><tr><th>Джерело</th><th>Ланцюжок</th><th>Затримка</th></tr></thead><tbody><tr><td>DynamoDB</td><td>Table → DynamoDB Stream → Lambda → OpenSearch<br>(пошук — в OpenSearch, отримання item — з DynamoDB)</td><td>—</td></tr><tr><td>CloudWatch Logs</td><td>Subscription Filter → Lambda (керована AWS) → OpenSearch</td><td>real time</td></tr><tr><td>CloudWatch Logs</td><td>Subscription Filter → Data Firehose → OpenSearch</td><td>near real time</td></tr><tr><td>Kinesis Data Streams</td><td>Lambda → OpenSearch</td><td>real time</td></tr><tr><td>Kinesis Data Streams</td><td>Data Firehose (+ Lambda для трансформації) → OpenSearch</td><td>near real time</td></tr></tbody></table></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Бачиш Firehose у відповіді — це near real time, не real time.</div>
+  <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Amazon EMR</h2><p class="eyebrow">Elastic MapReduce: керовані Big Data кластери</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Hadoop-кластери для величезних обсягів даних</span><span class="b-sub">Кластер може складатися з сотень EC2 instances.</span></li><li><span class="b-title">У комплекті: Apache Spark, HBase, Presto, Flink</span></li><li><span class="b-title">EMR бере на себе provisioning і конфігурацію</span><span class="b-sub">Є auto scaling та інтеграція зі Spot. Самі Big Data задачі пишеш ти.</span></li><li><span class="b-title">Застосування</span><span class="b-sub">обробка даних, machine learning, web indexing, big data.</span></li></ul></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Hadoop / Spark / HBase, міграція Hadoop-навантажень' → EMR.</div>
+  <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>EMR: типи нод і оплата</h2><p class="eyebrow">Що можна ставити на Spot</p></header>
+  <div class="body"><table><thead><tr><th>Нода</th><th>Роль</th><th>Тривалість / покупка</th></tr></thead><tbody><tr><td>Master (Primary)</td><td>керує кластером, координує, стежить за health</td><td>long running</td></tr><tr><td>Core</td><td>виконує задачі І зберігає дані</td><td>long running</td></tr><tr><td>Task (опційна)</td><td>тільки виконує задачі</td><td>зазвичай Spot</td></tr></tbody></table><div style="margin-top:3vh"><table><thead><tr><th>Опція</th><th>Особливість</th></tr></thead><tbody><tr><td>On-Demand</td><td>надійно, передбачувано, не переривається</td></tr><tr><td>Reserved (мін. 1 рік)</td><td>дешевше; EMR використовує автоматично, якщо є</td></tr><tr><td>Spot</td><td>найдешевше, але можуть забрати</td></tr></tbody></table></div></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Кластер буває long-running або transient (тимчасовий). Здешевити без ризику втрати даних → Spot для Task nodes.</div>
   <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
 </section>
 
 
 <section class="slide self-test">
-  <header><h2>Self-Test: Redshift, OpenSearch & EMR</h2><p class="eyebrow">Метод Фейнмана — крок 4: поясни своїми словами (закрий конспект)</p></header>
-  <p class="prompt">Спробуй пояснити вголос, ніби студенту-новачку:</p>
-  <ol class="test-list"><li>Поясни своїми словами, чим Redshift відрізняється від Athena.</li><li>Коли обереш OpenSearch замість Athena для аналізу логів?</li><li>Навіщо взагалі потрібен EMR, якщо є простіші Glue і Athena?</li></ol>
+  <header><h2>Self-Test: Redshift, OpenSearch & EMR</h2><p class="eyebrow">Метод Фейнмана — крок 4: спочатку поясни вголос, потім відкрий відповідь</p></header>
+  <ol class="test-list"><li>Чим Redshift відрізняється від Athena?<details><summary>Показати відповідь</summary><p>Redshift — data warehouse з власним сховищем для складних JOIN та регулярної BI. Athena — serverless SQL прямо по S3.</p></details></li><li>Як зробити DR для Redshift в іншому регіоні?<details><summary>Показати відповідь</summary><p>Увімкнути автоматичне копіювання snapshot-ів в інший регіон і відновлювати з них новий кластер.</p></details></li><li>Коли OpenSearch замість Athena для логів?<details><summary>Показати відповідь</summary><p>Коли потрібен швидкий частий пошук по будь-якому полю і дашборди майже в реальному часі.</p></details></li><li>Які EMR-ноди найбезпечніше запускати на Spot?<details><summary>Показати відповідь</summary><p>Task nodes: вони не зберігають дані.</p></details></li></ol>
   <footer class="section-tag">2. Redshift, OpenSearch & EMR</footer>
 </section>
 
@@ -272,39 +340,69 @@
 <section class="slide section-title">
   <div class="accent-line"></div>
   <h2 class="section-num">Розділ 3</h2>
-  <h1>QuickSight та типовий Big Data Pipeline</h1>
-  <p class="subtitle">Візуалізація і збирання всього докупи</p>
+  <h1>QuickSight, Streaming та Big Data Pipeline</h1>
+  <p class="subtitle">Візуалізація, потокова обробка і збирання всього докупи</p>
 </section>
 
 
 <section class="slide content">
-  <header><h2>Amazon QuickSight</h2><p class="eyebrow">BI-дашборди без встановлення софту</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">Serverless business intelligence інструмент — будуєш інтерактивні дашборди й візуалізації, підключаючись до Redshift, Athena, RDS, S3 та інших джерел.</span></li><li><span class="b-title">SPICE</span><span class="b-sub">уяви, що 100 менеджерів одночасно відкрили той самий дашборд — БЕЗ SPICE кожне відкриття дашборду означало б новий важкий запит до Redshift/Athena (повільно, і джерело 'задихається' від навантаження). SPICE один раз завантажує потрібні дані в швидку оперативну пам'ять QuickSight, і всі 100 менеджерів отримують відповідь з ЦІЄЇ копії — джерело даних більше не чіпається.</span></li><li><span class="b-title">Типове застосування: показати керівництву dashboard з бізнес-метриками, не вимагаючи від них SQL-навичок.</span></li></ul></div>
-  
-  <footer class="section-tag">3. QuickSight та Big Data Pipeline</footer>
+  <header><h2>Amazon QuickSight</h2><p class="eyebrow">Serverless BI з ML (у слайдах також "Quick Sight")</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Інтерактивні дашборди</span><span class="b-sub">швидко, автоматично масштабується, можна вбудовувати; оплата за сесії.</span></li><li><span class="b-title">Джерела</span><span class="b-sub">RDS, Aurora, Redshift, Athena, S3, OpenSearch, Timestream; SaaS (Salesforce, Jira); Teradata, on-prem БД по JDBC.</span></li><li><span class="b-title">Імпорт файлів</span><span class="b-sub">XLSX, CSV, TSV, JSON, ELF та CLF (логи).</span></li><li><span class="b-title">SPICE: in-memory движок</span><span class="b-sub">працює, коли дані ІМПОРТОВАНІ в QuickSight: 100 менеджерів читають копію з памʼяті, а не бʼють по джерелу. Без імпорту (direct query) запити йдуть у джерело.</span></li><li><span class="b-title">Enterprise edition</span><span class="b-sub">Column-Level Security (CLS).</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>'Serverless BI-дашборди' → QuickSight. CLS у QuickSight діє лише в QuickSight; централізовано для всіх сервісів → Lake Formation.</div>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
 </section>
 
 
 <section class="slide content">
-  <header><h2>Типовий Big Data Ingestion Pipeline</h2><p class="eyebrow">Як усе поєднується докупи</p></header>
-  <div class="body"><ul class="bullets"><li><span class="b-title">1. Збір: Kinesis Data Streams/Firehose приймають дані в реальному часі (логи, кліки, IoT) → складають у S3 (data lake).</span></li><li><span class="b-title">2. Каталогізація: Glue Crawler сканує S3 і будує схему в Glue Data Catalog.</span></li><li><span class="b-title">3. Трансформація: Glue ETL Jobs (або EMR для складнішого) очищають/перетворюють дані.</span></li><li><span class="b-title">4. Аналіз: Athena для разових SQL-запитів, Redshift для складної BI-аналітики, OpenSearch для пошуку/логів.</span></li><li><span class="b-title">5. Візуалізація: QuickSight будує дашборди для бізнес-користувачів.</span></li></ul></div>
-  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>Це один із найпоширеніших 'end-to-end' архітектурних сценаріїв на іспиті — уміння розпізнати КОЖЕН крок і правильний сервіс для нього дуже цінується.</div>
-  <footer class="section-tag">3. QuickSight та Big Data Pipeline</footer>
+  <header><h2>QuickSight: Dashboard і Analysis</h2><p class="eyebrow">Хто що бачить</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Users (Standard) і Groups (Enterprise)</span><span class="b-sub">існують ЛИШЕ всередині QuickSight — це не IAM!</span></li><li><span class="b-title">Dashboard — read-only знімок analysis</span><span class="b-sub">зберігає фільтри, параметри, controls, сортування.</span></li><li><span class="b-title">Ділитися можна analysis або dashboard</span><span class="b-sub">з Users чи Groups; dashboard спочатку треба опублікувати (publish).</span></li><li><span class="b-title">Хто бачить dashboard, той може бачити і дані під ним</span></li></ul></div>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Amazon Managed Service for Apache Flink</h2><p class="eyebrow">Раніше: Kinesis Data Analytics for Apache Flink</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Flink (Java, Scala, SQL) — фреймворк обробки потоків даних</span><span class="b-sub">Запускаєш будь-який Flink-застосунок на керованому кластері.</span></li><li><span class="b-title">Читає з Kinesis Data Streams та Amazon MSK</span></li><li><span class="b-title">Паралельні обчислення й автоматичне масштабування</span></li><li><span class="b-title">Бекапи застосунку</span><span class="b-sub">checkpoints і snapshots.</span></li></ul></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Flink НЕ читає з Amazon Data Firehose.</div>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Amazon MSK</h2><p class="eyebrow">Managed Streaming for Apache Kafka — альтернатива Kinesis</p></header>
+  <div class="body"><ul class="bullets"><li><span class="b-title">Повністю керований Kafka</span><span class="b-sub">MSK створює і керує broker-нодами, автоматично відновлюється після типових збоїв.</span></li><li><span class="b-title">Кластер у твоєму VPC, Multi-AZ (до 3 AZ)</span></li><li><span class="b-title">Дані на EBS-томах — стільки, скільки захочеш</span></li><li><span class="b-title">MSK Serverless</span><span class="b-sub">не керуєш capacity: compute і storage масштабуються автоматично.</span></li><li><span class="b-title">Producers і Consumers — твій код</span><span class="b-sub">Споживачі: Managed Flink, Glue Streaming ETL, Lambda, застосунки на EC2 / ECS / EKS.</span></li></ul></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>'Мігрувати Apache Kafka в AWS' → Amazon MSK.</div>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Kinesis Data Streams vs Amazon MSK</h2><p class="eyebrow">Порівняння</p></header>
+  <div class="body"><table><thead><tr><th></th><th>Kinesis Data Streams</th><th>Amazon MSK</th></tr></thead><tbody><tr><td>Розмір запису</td><td>1 MiB за замовч., до 10 MiB</td><td>1 MB за замовч., можна налаштувати більше (напр. 10 MB)</td></tr><tr><td>Структура</td><td>Streams із Shards</td><td>Topics із Partitions</td></tr><tr><td>Масштабування</td><td>shard splitting і merging</td><td>партиції можна лише ДОДАВАТИ</td></tr><tr><td>In-flight</td><td>TLS</td><td>PLAINTEXT або TLS</td></tr><tr><td>At-rest</td><td>KMS</td><td>KMS</td></tr><tr><td>Зберігання</td><td>до 365 днів</td><td>скільки завгодно (EBS)</td></tr></tbody></table></div>
+  <div class="note tip"><span class="note-label">EXAM TIP</span>Зберігати повідомлення понад рік → MSK. Kafka API → MSK.</div>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
+</section>
+
+
+<section class="slide content">
+  <header><h2>Big Data Ingestion Pipeline</h2><p class="eyebrow">Повністю serverless: від IoT до дашборду</p></header>
+  <div class="body"><table><thead><tr><th>Крок</th><th>Сервіс</th><th>Що відбувається</th></tr></thead><tbody><tr><td>1</td><td>IoT Core → Kinesis Data Streams</td><td>збір даних з пристроїв у real time</td></tr><tr><td>2</td><td>Data Firehose + Lambda</td><td>трансформація і доставка в S3 щохвилини (near real time)</td></tr><tr><td>3</td><td>S3 ingestion bucket</td><td>сирі (вже трансформовані) дані</td></tr><tr><td>4</td><td>SQS (опційно) → Lambda</td><td>S3 event запускає запит; S3 може викликати Lambda і напряму</td></tr><tr><td>5</td><td>Athena → S3 reporting bucket</td><td>serverless SQL, результати лягають в S3</td></tr><tr><td>6</td><td>QuickSight / Redshift Serverless</td><td>дашборди та data warehouse</td></tr></tbody></table></div>
+  <div class="note good"><span class="note-label">ЗАПАМ'ЯТАЙ</span>Real-time збір → Kinesis Data Streams. Near real-time доставка в S3 → Firehose. SQL без серверів → Athena.</div>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
 </section>
 
 
 <section class="slide self-test">
-  <header><h2>Self-Test: QuickSight та Pipeline</h2><p class="eyebrow">Метод Фейнмана — крок 4: поясни своїми словами (закрий конспект)</p></header>
-  <p class="prompt">Спробуй пояснити вголос, ніби студенту-новачку:</p>
-  <ol class="test-list"><li>Опиши власними словами повний шлях даних від 'IoT-сенсор надсилає дані' до 'керівник бачить dashboard'.</li><li>Навіщо потрібен SPICE у QuickSight?</li><li>Чому Glue Data Catalog — це 'сполучна ланка' між збором даних і аналітикою?</li></ol>
-  <footer class="section-tag">3. QuickSight та Big Data Pipeline</footer>
+  <header><h2>Self-Test: QuickSight, Streaming & Pipeline</h2><p class="eyebrow">Метод Фейнмана — крок 4: спочатку поясни вголос, потім відкрий відповідь</p></header>
+  <ol class="test-list"><li>Опиши шлях даних від IoT-сенсора до дашборду.<details><summary>Показати відповідь</summary><p>IoT Core → Kinesis Data Streams → Firehose (+Lambda) → S3 → (SQS) → Lambda → Athena → S3 → QuickSight / Redshift.</p></details></li><li>Навіщо SPICE?<details><summary>Показати відповідь</summary><p>Тримає імпортовані дані в памʼяті: дашборди швидкі, джерело не перевантажується.</p></details></li><li>Чи може Managed Flink читати з Firehose?<details><summary>Показати відповідь</summary><p>Ні. Дані він читає з Kinesis Data Streams або Amazon MSK.</p></details></li><li>Коли MSK замість Kinesis Data Streams?<details><summary>Показати відповідь</summary><p>Коли вже є Kafka, треба Kafka API або необмежене зберігання.</p></details></li></ol>
+  <footer class="section-tag">3. QuickSight, Streaming & Pipeline</footer>
 </section>
 
 
 <section class="slide cover closing">
-  <h1>Підсумок: Data & Analytics одним поглядом</h1>
-  <ul class="recap"><li>Athena: serverless SQL напряму по S3, платиш за обсяг сканованих даних</li><li>Glue: Crawler (визначає схему) + Data Catalog (метадані) + ETL Jobs (трансформація)</li><li>Redshift: повноцінний Data Warehouse для складної BI-аналітики (OLAP, JOIN мільярдів рядків)</li><li>OpenSearch: повнотекстовий пошук і аналіз логів. EMR: керований Hadoop/Spark для найскладніших Big Data задач</li><li>QuickSight: BI-дашборди зі SPICE-кешем. Типовий pipeline: Kinesis → S3 → Glue → Athena/Redshift → QuickSight</li></ul>
-  <p class="tag">На SAA-рівні достатньо впевнено співставляти сценарій із правильним сервісом — глибокі технічні деталі кожного інструменту лишаються для Data Analytics спеціалізації.</p>
+  <h1>Підсумок: Data &amp; Analytics одним поглядом</h1>
+  <ul class="recap"><li>Athena: serverless SQL по S3 ($5/TB); дешевше з Parquet/ORC, стисненням і партиціями</li><li>Glue: serverless ETL + Data Catalog. Lake Formation: Data Lake і права до колонок/рядків</li><li>Redshift: OLAP warehouse; Spectrum — S3 без завантаження; DR — cross-region snapshot copy</li><li>OpenSearch: пошук по будь-якому полю. EMR: Hadoop/Spark, Task nodes на Spot</li><li>QuickSight: serverless BI, SPICE. Потоки: Kinesis / MSK, обробка — Managed Flink</li></ul>
+  <p class="tag">На SAA-рівні достатньо впевнено співставляти сценарій із правильним сервісом.</p>
 </section>
 
 </div>
@@ -312,7 +410,7 @@
   <a class="hub-link" href="index.html" title="До хабу всіх тем">&#8962; Хаб тем</a>
   <span class="brand">AWS SAA-C03 · Feynman Study Deck</span>
   <div class="controls">
-    <span id="counter">1 / 17</span>
+    <span id="counter">1 / 28</span>
     <button id="prev">&larr; Prev</button>
     <button id="next">Next &rarr;</button>
   </div>
@@ -356,6 +454,7 @@
   document.getElementById('next').onclick = () => goTo(currentIndex() + 1);
   document.getElementById('prev').onclick = () => goTo(currentIndex() - 1);
   window.addEventListener('keydown', (e) => {
+    if (e.target.closest && e.target.closest('summary') && [' ','Enter'].includes(e.key)) return;
     if (['ArrowRight','ArrowDown','PageDown',' '].includes(e.key)) { e.preventDefault(); goTo(currentIndex() + 1); }
     if (['ArrowLeft','ArrowUp','PageUp'].includes(e.key)) { e.preventDefault(); goTo(currentIndex() - 1); }
   });
